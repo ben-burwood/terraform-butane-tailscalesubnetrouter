@@ -19,7 +19,7 @@ The module is platform agnostic: it only outputs the Ignition config, to be used
 
 ```hcl
 module "subnet_router_ignition" {
-  source = "git::https://github.com/ben-burwood/tailscale-subnetrouter-flatcar-terraform.git?ref=<tag-or-sha>"
+  source = "git::https://github.com/ben-burwood/terraform-butane-tailscalesubnetrouter.git?ref=<tag-or-sha>"
 
   hostname = "subnet-router"
   routes   = ["10.0.0.0/16"]
