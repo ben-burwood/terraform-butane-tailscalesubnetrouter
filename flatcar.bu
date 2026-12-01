@@ -1,0 +1,91 @@
+# Flatcar Container Linux - Tailscale Subnet Router
+#
+# Tailscale runs natively from the Flatcar sysext-bakery system extension https://flatcar.github.io/sysext-bakery/tailscale/
+#
+# Static base config. Per-deployment files (/etc/tailscale/authkey, /etc/tailscale/tailscale.env)
+# are merged in by the Terraform module (main.tf) or by local.bu when building with the Butane CLI.
+variant: flatcar
+version: 1.0.0
+
+storage:
+  files:
+    # Tailscale sysext
+    ## Latest version is installed on first boot by tailscale-install.service, then tailscaled is started at boot by the sysext itself
+    - path: /etc/sysupdate.tailscale.d/tailscale.conf
+      contents:
+        source: https://extensions.flatcar.org/extensions/tailscale.conf
+    - path: /etc/sysupdate.d/noop.conf
+      contents:
+        source: https://extensions.flatcar.org/extensions/noop.conf
+
+    # IP Forwarding for Subnet Routing
+    ## From the Tailscale Docs - https://tailscale.com/docs/features/subnet-routers#enable-ip-forwarding
+    - path: /etc/sysctl.d/99-tailscale.conf
+      mode: 0644
+      contents:
+        inline: |
+          net.ipv4.ip_forward = 1
+          net.ipv6.conf.all.forwarding = 1
+
+systemd:
+  units:
+    - name: tailscale-install.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Install latest Tailscale sysext
+        Wants=network-online.target
+        After=network-online.target
+        ConditionPathExists=!/etc/extensions/tailscale.raw
+
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        Restart=on-failure
+        RestartSec=10s
+        ExecStart=/usr/bin/mkdir -p /opt/extensions/tailscale
+        ExecStart=/usr/lib/systemd/systemd-sysupdate -C tailscale update
+        ExecStart=/usr/bin/systemd-sysext refresh
+        ExecStart=/usr/bin/systemctl daemon-reload
+        ExecStart=/usr/bin/systemctl start tailscaled.service
+
+        [Install]
+        WantedBy=multi-user.target
+
+    # TS_EXTRA_ARGS is deliberately unbraced so systemd splits it into separate arguments (and drops it when empty)
+    - name: tailscale-up.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Tailscale login and subnet route advertisement
+        Requires=tailscale-install.service
+        After=tailscale-install.service
+        ConditionPathExists=/etc/tailscale/authkey
+
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        EnvironmentFile=/etc/tailscale/tailscale.env
+        ExecStart=/usr/bin/tailscale up \
+          --auth-key=file:/etc/tailscale/authkey \
+          --hostname=${TS_HOSTNAME} \
+          --advertise-tags=${TS_TAGS} \
+          --advertise-routes=${TS_ROUTES} \
+          $TS_EXTRA_ARGS
+        ExecStartPost=/usr/bin/rm -f /etc/tailscale/authkey
+
+        [Install]
+        WantedBy=multi-user.target
+
+    # Keep the Tailscale sysext up to date
+    - name: systemd-sysupdate.timer
+      enabled: true
+    - name: systemd-sysupdate.service
+      dropins:
+        - name: tailscale.conf
+          contents: |
+            [Service]
+            ExecStartPre=/usr/bin/sh -c "readlink --canonicalize /etc/extensions/tailscale.raw > /tmp/tailscale"
+            ExecStartPre=/usr/lib/systemd/systemd-sysupdate -C tailscale update
+            ExecStartPost=/usr/bin/sh -c "readlink --canonicalize /etc/extensions/tailscale.raw > /tmp/tailscale-new"
+            ExecStartPost=/usr/bin/sh -c "if ! cmp --silent /tmp/tailscale /tmp/tailscale-new; then touch /run/reboot-required; fi"

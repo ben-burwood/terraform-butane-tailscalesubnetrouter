@@ -1,0 +1,9 @@
+*.ign
+
+authkey
+*.env
+
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*

@@ -1,0 +1,25 @@
+# Butane CLI wrapper for flatcar.bu - adds the per-deployment files from this directory.
+# Terraform users get these from the module variables instead.
+#
+# Built by `just ign`, which compiles flatcar.bu to flatcar-base.ign first.
+variant: flatcar
+version: 1.0.0
+
+ignition:
+  config:
+    merge:
+      - local: flatcar-base.ign
+
+storage:
+  files:
+    # One-time auth key, deleted after first successful login
+    - path: /etc/tailscale/authkey
+      mode: 0600
+      contents:
+        local: authkey
+
+    # Hostname, tags and subnet routes, read from ./tailscale.env
+    - path: /etc/tailscale/tailscale.env
+      mode: 0644
+      contents:
+        local: tailscale.env
