@@ -22,7 +22,7 @@ module "subnet_router_ignition" {
   source = "git::https://github.com/ben-burwood/terraform-butane-tailscalesubnetrouter.git?ref=<tag-or-sha>"
 
   hostname = "subnet-router"
-  routes   = ["10.0.0.0/16"]
+  routes   = ["<CIDR>"]
   authkey  = var.tailscale_authkey # single-use, pre-approved, permitted to apply advertise_tags
 
   # Optional
@@ -62,7 +62,7 @@ Advertised routes must be approved in the admin console, or automatically with `
 ```json
 "autoApprovers": {
   "routes": {
-    "10.0.0.0/16": ["tag:subnet-router"]
+    "<CIDR>": ["tag:subnet-router"]
   }
 }
 ```
