@@ -29,6 +29,13 @@ locals {
             mode     = 420 # 0644
             contents = { inline = local.tailscale_env }
           },
+          {
+            # Static OS hostname, matching the Tailscale hostname
+            path      = "/etc/hostname"
+            mode      = 420 # 0644
+            overwrite = true
+            contents  = { inline = var.hostname }
+          },
         ]
       }
     },

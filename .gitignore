@@ -1,6 +1,7 @@
 *.ign
 
 authkey
+hostname
 *.env
 
 .terraform/
