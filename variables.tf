@@ -1,6 +1,11 @@
 variable "hostname" {
-  description = "Tailscale hostname for the Subnet Router"
+  description = "Hostname for the Subnet Router, used as both the OS hostname (/etc/hostname) and the Tailscale hostname"
   type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", var.hostname))
+    error_message = "hostname must be a single DNS label: 1-63 letters, digits or hyphens, not starting or ending with a hyphen."
+  }
 }
 
 variable "routes" {

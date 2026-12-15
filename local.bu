@@ -23,3 +23,10 @@ storage:
       mode: 0644
       contents:
         local: tailscale.env
+
+    # Static OS hostname, read from ./hostname - keep in sync with TS_HOSTNAME
+    - path: /etc/hostname
+      mode: 0644
+      overwrite: true
+      contents:
+        local: hostname
